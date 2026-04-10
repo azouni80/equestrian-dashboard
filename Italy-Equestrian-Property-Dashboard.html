@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Italy Equestrian Property Finder | Live Dashboard</title>
+<meta http-equiv="refresh" content="1800"> <!-- Auto-refresh every 30 minutes -->
+<style>
+:root {
+  --primary:#1a2744; --accent:#8b4513; --accent2:#c68642; --safe:#27ae60;
+  --bg:#0f1923; --card:#1a2744; --card2:#1e2d45;
+  --text:#ecf0f1; --muted:#7f8c8d; --border:#2c3e50; --glow:rgba(139,69,19,0.3);
+  --gold:#d4a843; --cream:#f5e6c8;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;overflow-x:hidden;}
+a{color:#d4a843;text-decoration:none;} a:hover{text-decoration:underline;color:#f0c860;}
+
+/* LAYOUT */
+.dashboard{display:grid;grid-template-columns:260px 1fr;min-height:100vh;}
+@media(max-width:900px){.dashboard{grid-template-columns:1fr;} .sidebar{display:none;}}
+
+/* SIDEBAR */
+.sidebar{background:#0d1520;border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow-y:auto;}
+.sidebar-header{padding:20px;text-align:center;border-bottom:1px solid var(--border);}
+.sidebar-header h2{font-size:0.95em;color:var(--gold);margin-bottom:4px;letter-spacing:0.5px;}
+.sidebar-header .clock{font-size:1.4em;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;}
+.sidebar-header .date-line{font-size:0.8em;color:var(--muted);}
+.sidebar-header .live-dot{display:inline-block;width:8px;height:8px;background:var(--safe);border-radius:50%;animation:pulse 2s infinite;margin-right:6px;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+.nav-section{padding:12px 16px 6px;font-size:0.7em;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:600;}
+.nav-link{display:block;padding:9px 18px;color:var(--text);font-size:0.85em;border-left:3px solid transparent;transition:all 0.2s;}
+.nav-link:hover,.nav-link.active{background:rgba(212,168,67,0.1);border-left-color:var(--gold);color:#fff;text-decoration:none;}
+.nav-link .nav-icon{margin-right:8px;width:18px;display:inline-block;text-align:center;}
+.nav-divider{border-top:1px solid var(--border);margin:8px 16px;}
+.site-count{display:inline-block;background:var(--accent);color:#fff;font-size:0.7em;padding:1px 6px;border-radius:8px;margin-left:6px;font-weight:600;}
+
+/* MAIN */
+.main{padding:0;overflow-y:auto;}
+.topbar{position:sticky;top:0;z-index:100;}
+.header-bar{background:linear-gradient(135deg,#2c1810 0%,#1a2744 100%);padding:16px 28px;border-bottom:2px solid var(--gold);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+.header-bar h1{font-size:1.3em;color:var(--gold);font-weight:700;} .header-bar h1 span{color:var(--text);font-weight:400;font-size:0.8em;}
+.header-stats{display:flex;gap:16px;}
+.header-stat{text-align:center;padding:4px 14px;background:rgba(255,255,255,0.06);border-radius:8px;}
+.header-stat .hs-val{font-size:1.2em;font-weight:700;color:var(--gold);}
+.header-stat .hs-lbl{font-size:0.65em;text-transform:uppercase;letter-spacing:1px;color:var(--muted);}
+.status-bar{background:var(--card);padding:8px 28px;border-bottom:1px solid var(--border);font-size:0.8em;color:var(--muted);display:flex;justify-content:space-between;align-items:center;}
+.status-bar .live-indicator{color:var(--safe);font-weight:600;}
+
+/* CONTENT */
+.content{padding:24px 28px;}
+.section-title{font-size:1.2em;font-weight:700;margin:28px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border);color:var(--cream);}
+.section-title:first-child{margin-top:0;}
+
+/* SEARCH SOURCES GRID */
+.sources-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;margin-bottom:24px;}
+.source-card{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;transition:all 0.3s;position:relative;}
+.source-card:hover{border-color:var(--gold);box-shadow:0 4px 20px rgba(212,168,67,0.15);transform:translateY(-2px);}
+.source-header{padding:14px 16px 10px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);}
+.source-logo{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.4em;font-weight:700;flex-shrink:0;}
+.source-info h3{font-size:0.95em;color:#fff;margin-bottom:1px;}
+.source-info .source-type{font-size:0.72em;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;}
+.source-body{padding:14px 16px;}
+.source-body .search-terms{font-size:0.78em;color:var(--muted);margin-bottom:10px;}
+.source-body .search-terms strong{color:var(--accent2);}
+.source-links{display:flex;flex-direction:column;gap:6px;}
+.source-link{display:flex;align-items:center;gap:8px;padding:7px 12px;background:rgba(255,255,255,0.04);border-radius:6px;font-size:0.85em;transition:all 0.2s;color:var(--text);}
+.source-link:hover{background:rgba(212,168,67,0.12);color:var(--gold);text-decoration:none;}
+.source-link .sl-icon{font-size:0.9em;flex-shrink:0;}
+.source-link .sl-badge{margin-left:auto;font-size:0.68em;padding:2px 7px;border-radius:4px;font-weight:600;flex-shrink:0;}
+.badge-specialist{background:rgba(139,69,19,0.3);color:var(--accent2);}
+.badge-luxury{background:rgba(212,168,67,0.2);color:var(--gold);}
+.badge-aggregator{background:rgba(52,152,219,0.2);color:#3498db;}
+.badge-portal{background:rgba(39,174,96,0.2);color:var(--safe);}
+.source-footer{padding:8px 16px;background:rgba(0,0,0,0.15);font-size:0.72em;color:var(--muted);display:flex;justify-content:space-between;align-items:center;}
+.tier-badge{font-weight:700;text-transform:uppercase;letter-spacing:0.5px;}
+.tier-1{color:var(--gold);} .tier-2{color:#3498db;} .tier-3{color:var(--muted);}
+
+/* LIVE LISTINGS FEED */
+.feed-section{margin-bottom:24px;}
+.feed-status{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:0.85em;color:var(--muted);}
+.feed-status .spinner{width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.feed-list{display:flex;flex-direction:column;gap:10px;}
+.feed-item{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:14px 18px;display:flex;gap:14px;align-items:flex-start;transition:all 0.2s;}
+.feed-item:hover{border-color:var(--gold);background:var(--card2);}
+.feed-item .fi-source{flex-shrink:0;width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:0.85em;font-weight:700;background:rgba(139,69,19,0.3);color:var(--accent2);}
+.feed-item .fi-content{flex:1;min-width:0;}
+.feed-item .fi-title{font-size:0.92em;font-weight:600;color:#fff;margin-bottom:3px;}
+.feed-item .fi-title a{color:#fff;} .feed-item .fi-title a:hover{color:var(--gold);}
+.feed-item .fi-meta{font-size:0.75em;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;}
+.feed-item .fi-snippet{font-size:0.82em;color:var(--muted);margin-top:4px;line-height:1.4;}
+.feed-empty{text-align:center;padding:40px;color:var(--muted);font-size:0.9em;background:var(--card);border-radius:8px;border:1px dashed var(--border);}
+
+/* SEARCH TERMS REFERENCE */
+.terms-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-bottom:24px;}
+.term-card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:14px 16px;}
+.term-card .term-it{font-size:1em;font-weight:600;color:var(--gold);margin-bottom:2px;}
+.term-card .term-en{font-size:0.82em;color:var(--muted);margin-bottom:6px;}
+.term-card .term-priority{font-size:0.7em;text-transform:uppercase;letter-spacing:1px;font-weight:600;}
+.priority-high{color:var(--safe);} .priority-med{color:#3498db;} .priority-low{color:var(--muted);}
+
+/* QUICK ACTIONS */
+.actions-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:24px;}
+.action-btn{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:0.88em;transition:all 0.2s;cursor:pointer;}
+.action-btn:hover{background:rgba(212,168,67,0.1);border-color:var(--gold);color:var(--gold);text-decoration:none;}
+.action-btn .ab-icon{font-size:1.3em;}
+
+/* REGION FILTER */
+.region-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;}
+.region-tag{padding:5px 14px;border-radius:20px;font-size:0.78em;background:var(--card);border:1px solid var(--border);color:var(--text);cursor:pointer;transition:all 0.2s;}
+.region-tag:hover,.region-tag.active{background:rgba(212,168,67,0.15);border-color:var(--gold);color:var(--gold);}
+
+/* PRICE GUIDE */
+.price-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:24px;}
+.price-card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;text-align:center;}
+.price-card .pc-range{font-size:1.1em;font-weight:700;color:var(--gold);margin-bottom:4px;}
+.price-card .pc-type{font-size:0.85em;color:var(--text);margin-bottom:2px;}
+.price-card .pc-desc{font-size:0.75em;color:var(--muted);}
+
+/* NOTES */
+.notes-card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:18px 20px;margin-bottom:24px;}
+.notes-card ul{list-style:none;padding:0;}
+.notes-card li{padding:6px 0;font-size:0.88em;border-bottom:1px solid rgba(255,255,255,0.05);}
+.notes-card li:last-child{border:none;}
+.notes-card li::before{content:'→ ';color:var(--gold);font-weight:600;}
+
+/* FOOTER */
+.footer{text-align:center;padding:20px;color:var(--muted);font-size:0.75em;border-top:1px solid var(--border);margin-top:20px;}
+
+/* PRINT */
+@media print{
+  .sidebar{display:none;} .dashboard{grid-template-columns:1fr;}
+  body{background:#fff;color:#333;} .main{padding:0;}
+  .source-card,.feed-item,.term-card,.price-card,.notes-card{border:1px solid #ccc;break-inside:avoid;}
+}
+</style>
+</head>
+<body>
+
+<div class="dashboard">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h2>&#127943; EQUESTRIAN PROPERTY FINDER</h2>
+      <div><span class="live-dot"></span><span style="font-size:0.75em;color:var(--safe);">LIVE SEARCH</span></div>
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="date-line" id="dateLine">Loading...</div>
+    </div>
+
+    <div class="nav-section">Dashboard</div>
+    <a class="nav-link active" href="#sources"><span class="nav-icon">&#128269;</span> Search Sources <span class="site-count">14</span></a>
+    <a class="nav-link" href="#feed"><span class="nav-icon">&#128240;</span> Live Listings Feed</a>
+    <a class="nav-link" href="#regions"><span class="nav-icon">&#127757;</span> Regions</a>
+    <a class="nav-link" href="#terms"><span class="nav-icon">&#127470;&#127481;</span> Italian Search Terms</a>
+    <a class="nav-link" href="#pricing"><span class="nav-icon">&#128176;</span> Price Guide</a>
+    <a class="nav-link" href="#notes"><span class="nav-icon">&#128221;</span> Buyer Notes</a>
+
+    <div class="nav-divider"></div>
+    <div class="nav-section">Quick Search</div>
+    <a class="nav-link" href="https://www.jamesedition.com/real_estate/equestrian--italy" target="_blank"><span class="nav-icon">&#11088;</span> JamesEdition</a>
+    <a class="nav-link" href="https://www.equirodi.it/annunci/immobiliare-ippica/italia.htm" target="_blank"><span class="nav-icon">&#127943;</span> Equirodi Italia</a>
+    <a class="nav-link" href="https://search.savills.com/list/farms/equestrian-property-for-sale/italy" target="_blank"><span class="nav-icon">&#127968;</span> Savills Italy</a>
+    <a class="nav-link" href="https://www.italy-sothebysrealty.com/en/lifestyle/equestrian-property-for-sale-italy.html" target="_blank"><span class="nav-icon">&#128142;</span> Sotheby's Italy</a>
+    <a class="nav-link" href="https://www.immobiliare.it/vendita-case/?criterio=rilevanza&paroleChiave=maneggio" target="_blank"><span class="nav-icon">&#127975;</span> Immobiliare.it</a>
+    <a class="nav-link" href="https://case.trovit.it/scuderia-maneggio" target="_blank"><span class="nav-icon">&#128270;</span> Trovit (3,400+)</a>
+
+    <div class="nav-divider"></div>
+    <div class="nav-section">Quick Links</div>
+    <a class="nav-link" href="https://www.google.com/maps/search/equestrian+center+italy/" target="_blank"><span class="nav-icon">&#128506;</span> Map: Equestrian Italy</a>
+    <a class="nav-link" href="https://www.numbeo.com/property-investment/country_result.jsp?country=Italy" target="_blank"><span class="nav-icon">&#128200;</span> Italy Property Index</a>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div class="header-bar">
+        <h1>&#127943; Italy Equestrian Properties <span>| Live Dashboard</span></h1>
+        <div class="header-stats">
+          <div class="header-stat"><div class="hs-val" id="totalSources">14</div><div class="hs-lbl">Sources</div></div>
+          <div class="header-stat"><div class="hs-val" id="totalListings">--</div><div class="hs-lbl">Live Listings</div></div>
+          <div class="header-stat"><div class="hs-val" id="lastUpdated">--:--</div><div class="hs-lbl">Last Updated</div></div>
+        </div>
+      </div>
+      <div class="status-bar">
+        <span><span class="live-indicator" id="feedStatus">&#9679; Fetching live listings...</span></span>
+        <span>Auto-refreshes every 30 minutes | Hover a source card to preview</span>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- LIVE LISTINGS FEED -->
+      <div class="section-title" id="feed">&#128240; Live Listings Feed <span style="font-size:0.6em;color:var(--muted);font-weight:400;">(auto-updating from Google News &amp; RSS)</span></div>
+      <div class="feed-section">
+        <div class="feed-status" id="feedLoader"><div class="spinner"></div> Searching for equestrian properties across Italian real estate feeds...</div>
+        <div class="feed-list" id="feedList"></div>
+      </div>
+
+      <!-- SEARCH SOURCES -->
+      <div class="section-title" id="sources">&#128269; Search Sources — Direct Links</div>
+
+      <!-- TIER 1: SPECIALIST -->
+      <div style="margin-bottom:8px;font-size:0.8em;font-weight:600;color:var(--gold);text-transform:uppercase;letter-spacing:1px;">&#11088; Tier 1 — Equestrian Specialists</div>
+      <div class="sources-grid">
+
+        <!-- Equirodi -->
+        <div class="source-card">
+          <div class="source-header">
+            <div class="source-logo" style="background:rgba(0,128,0,0.2);color:#27ae60;">EQ</div>
+            <div class="source-info"><h3>Equirodi Italia</h3><div class="source-type">Equestrian Property Specialist</div></div>
+          </div>
+          <div class="source-body">
+            <div class="search-terms">Dedicated equestrian categories: stables, riding schools, equestrian centers</div>
+            <div class="source-links">
+              <a class="source-link" href="https://www.equirodi.it/annunci/immobiliare-ippica/italia.htm" target="_blank"><span class="sl-icon">&#127470;&#127481;</span> All Equestrian Properties — Italy <span class="sl-badge badge-specialist">SPECIALIST</span></a>
+              <a class="source-link" href="https://www.equirodi.it/annunci/immobiliare-ippica/centri-ippici.htm" target="_blank"><span class="sl-icon">&#127943;</span> Equestrian Centers (Centri Ippici)</a>
+              <a class="source-link" href="https://www.equirodi.it/annunci/immobiliare-ippica/scuderie-di-proprietari.htm" target="_blank"><span class="sl-icon">&#128014;</span> Owner Stables (Scuderie)</a>
+              <a class="source-link" href="https://www.equirodi.it/annunci/immobiliare-ippica/proprieta-equestri.htm" target="_blank"><span class="sl-icon">&#127968;</span> Equestrian Properties (Proprietà)</a>
+            </div>
+          </div>
+          <div class="source-footer"><span class="tier-badge tier-1">Tier 1</span><span>Best dedicated source</span></div>
+        </div>
+
+        <!-- JamesEdition -->
+        <div class="source-card">
+          <div class="source-header">
+            <div class="source-logo" style="background:rgba(212,168,67,0.2);color:var(--gold);">JE</div>
+            <div class="source-info"><h3>JamesEdition</h3><div class="source-type">Luxury Equestrian Marketplace</div></div>
+          </div>
+          <div class="source-body">
+            <div class="search-terms">Dedicated equestrian category with region filters. <strong>Premium listings.</strong></div>
+            <div class="source-links">
+              <a class="source-link" href="https://www.jamesedition.com/real_estate/equestrian--italy" target="_blank"><span class="sl-icon">&#127470;&#127481;</span> Equestrian Homes — All Italy <span class="sl-badge badge-luxury">LUXURY</span></a>
+              <a class="source-link" href="https://www.jamesedition.com/real_estate/equestrian--tuscany-italy" target="_blank"><span class="sl-icon">&#127806;</span> Equestrian — Tuscany</a>
+              <a class="source-link" href="https://www.jamesedition.com/real_estate/equestrian--umbria-italy" target="_blank"><span class="sl-icon">&#127807;</span> Equestrian — Umbria</a>
+              <a class="source-link" href="https://www.jamesedition.com/real_estate/equestrian--country_house-italy" target="_blank"><span class="sl-icon">&#127969;</span> Equestrian Country Houses</a>
+            </div>
+          </div>
+          <div class="source-footer"><span class="tier-badge tier-1">Tier 1</span><span>Best for luxury properties</span></div>
+        </div>
+
+        <!-- Savills -->
+        <div class="source-card">
+          <div class="source-header">
+            <div class="source-logo" style="background:rgba(139,69,19,0.2);color:var(--accent2);">SV</div>
+            <div class="source-info"><h3>Savills</h3><div class="source-type">International Estate Agent</div></div>
+          </div>
+          <div class="source-body">
+            <div class="search-terms">Dedicated equestrian farms section with Italian regions</div>
+            <div class="source-links">
+              <a class="source-link" href="https://search.savills.com/list/farms/equestrian-property-for-sale/italy" target="_blank"><span class="sl-icon">&#127470;&#127481;</span> Equestrian Property — Italy <span class="sl-badge badge-luxury">LUXURY</span></a>
+              <a class="source-link" href="https://search.savills.com/list/farms/equestrian-property-for-sale/italy/tuscany" target="_blank"><span class="sl-icon">&#127806;</span> Equestrian — Tuscany</a>
+              <a class="source-link" href="https://search.savills.com/list/farms/equestrian-property-for-sale/italy/umbria" target="_blank"><span class="sl-icon">&#127807;</span> Equestrian — Umbria</a>
+              <a class="source-link" href="https://search.savills.com/list/farms/equestrian-property-for-sale/europe" target="_blank"><span class="sl-icon">&#127757;</span> All Europe Equestrian</a>
+            </div>
+          </div>
+          <div class="source-footer"><span class="tier-badge tier-1">Tier 1</span><span>Strong Italy coverage</span></div>
+        </div>
+
+        <!-- Sotheby's Italy -->
+        <div class="source-card">
+          <div class="source-header">
+            <div class="source-logo" style="background:rgba(212,168,67,0.2);color:var(--gold);">SI</div>
+            <div class="source-info"><h3>Italy Sotheby's Realty</h3><div class="source-type">Luxury Estate Agent</div></div>
+          </div>
+          <div class="source-body">
+            <div class="search-terms">Dedicated equestrian lifestyle page. <strong>Highest-end properties.</strong></div>
+            <div class="source-links">
+              <a class="source-link" href="https://www.italy-sothebysrealty.com/en/lifestyle/equestrian-property-for-sale-italy.html" target="_blank"><span class="sl-icon">&#128142;</span> Equestrian Properties — Italy <span class="sl-badge badge-luxury">LUXURY</span></a>
+            </div>
+          </div>
+          <div class="source-footer"><span class="tier-badge tier-1">Tier 1</span><span>Highest-end listings</span></div>
+        </div>
+
+        <!-- Romolini / Christie's -->
+        <div class="source-card">
+          <div class="source-header">
+            <div class="source-logo" style="background:rgba(139,0,0,0.2);color:#e74c3c;">CR</div>
+            <div class="source-info"><h3>Romolini / Christie's</h3><div class="source-type">Christie's Affiliate — Italian Specialist</div></div>
+          </div>
+          <div class="source-body">
+            <div class="search-terms">Christie's Italian affiliate. Tuscany, Umbria, Piedmont, Lazio focus.</div>
+            <div class="source-links">
+              <a class="source-link" href="https://www.romolini.com/en/lifestyle_en/equestrian-polo-en.php" target="_blank"><span class="sl-icon">&#127943;</span> Equestrian &amp; Polo Properties <span class="sl-badge badge-luxury">LUXURY</span></a>
+              <a class="source-link" href="https://www.christiesrealestate.com/lifestyles/equestrian-homes/" target="_blank"><span class="sl-icon">&#127757;</span> Christie's Global Equestrian</a>
+            </div>
+          </div>
+          <div class="source-footer"><span class="tier-badge tier-1">Tier 1</span><span>Prestige Italian estates</span></div>
+        </div>
+
+        <!-- Italian Equestrian Properties -->
+        <div class="source-card">
+          <div class="source-header">
+            <div class="source-logo" style="background:rgba(0,128,0,0.2);color:#27ae60;">IE</div>
+            <div class="source-info"><h3>Italian Equestrian Properties</h3><div class="source-type">Italy-Only Equestrian Specialist</div></div>
+          </div>
+          <div class="source-body">
+            <div class="search-terms">Entirely dedicated to Italian equestrian real estate</div>
+            <div class="source-links">
+              <a class="source-link" href="https://www.italianequestrianproperties.it/home" target="_blank"><span class="sl-icon">&#127470;&#127481;</span> Browse All Listings <span class="sl-badge badge-specialist">SPECIALIST</span></a>
+            </div>
+          </div>
+          <div class="source-footer"><span class="tier-badge tier-1">Tier 1</span><span>Italy-only specialist</span></div>
+        </div>
+
+        <!-- Immobiliare Italiano -->
+        <div class="source-card">
+          <div class="source-header">
+            <div class="source-logo" style="background:rgba(52,152,219,0.2);color:#3498db;">II</div>
+            <div class="source-info"><h3>Immobiliare Italiano</h3><div class="source-type">Italian Property with Equestrian Filter</div></div>
+          </div>
+          <div class="source-body">
+            <div class="search-terms">Has dedicated equestrian type + stables feature filter</div>
+            <div class="source-links">
+              <a class="source-link" href="https://www.immobiliareitaliano.com/type/equestrian/" target="_blank"><span class="sl-icon">&#127943;</span> Equestrian Properties <span class="sl-badge badge-specialist">SPECIALIST</span></a>
+              <a class="source-link" href="https://www.immobiliareitaliano.com/feature/stables/" target="_blank"><span class="sl-icon">&#128014;</span> Properties with Stables</a>
+              <a class="source-link" href="https://www.immobiliareitaliano.com/equestrian-property-for-sale-in-tuscany/" target="_blank"><span class="sl-icon">&#127806;</span> Equestrian — Tuscany</a>
+            </div>
+          </div>
+          <div class="source-footer"><span class="tier-badge tier-1">Tier 1</span><span>Good equestrian filters</span></div>
+        </div>
+
+        <!-- Horse Properties International -->
+        <div class="source-card">
+          <div class="source-header">
+            <div class="source-logo" style="background:rgba(139,69,19,0.2);color:var(--accent2);">HP</div>
+            <div class="source-info"><h3>Horse Properties International</h3><div class="source-type">Global Horse Property Portal</div></div>
+          </div>
+          <div class="source-body">
+            <div class="search-terms">Search by horse amenities: stalls, arena, paddocks, barn type</div>
+            <div class="source-links">
+              <a class="source-link" href="https://www.horsepropertiesinternational.com/search-results.php?country=Italy" target="_blank"><span class="sl-icon">&#127470;&#127481;</span> Italy Horse Properties <span class="sl-badge badge-specialist">SPECIALIST</span></a>
+            </div>
+          </div>
+          <div class="source-footer"><span class="tier-badge tier-1">Tier 1</span><span>Horse-specific amenity search</span></div>
+        </div>
+      </div>
+
+      <!-- TIER 2: MAJOR PORTALS -->
+      <div style="margin-bottom:8px;font-size:0.8em;font-weight:600;color:#3498db;text-transform:uppercase;letter-spacing:1px;">&#128270; Tier 2 — Major Italian Portals (Keyword Search)</div>
+      <div class="sources-grid">
+
+        <!-- Trovit Aggregator -->
+        <div class="source-card">
+          <div class="source-header">
+            <div class="source-logo" style="background:rgba(52,152,219,0.2);color:#3498db;">TR</div>
+            <div class="source-info"><h3>Trovit (Aggregator)</h3><div class="source-type">Multi-Portal Aggregator — 3,400+ Results</div></div>
+          </div>
+          <div class="source-body">
+            <div class="search-terms">Pulls from many Italian portals. Search: <strong>scuderia maneggio</strong></div>
+            <div class="source-links">
+              <a class="source-link" href="https://case.trovit.it/scuderia-maneggio" target="_blank"><span class="sl-icon">&#128270;</span> Stables &amp; Riding Schools (3,400+) <span class="sl-badge badge-aggregator">AGGREGATOR</span></a>
+            </div>
+          </div>
+          <div class="source-footer"><span class="tier-badge tier-2">Tier 2</span><span>Highest volume results</span></div>
+        </div>
+
+        <!-- Immobiliare.it -->
+        <div class="source-card">
+          <div class="source-header">
+            <div class="source-logo" style="background:rgba(39,174,96,0.2);color:var(--safe);">IM</div>
+            <div class="source-info"><h3>Immobiliare.it</h3><div class="source-type">Largest Italian Property Portal</div></div>
+          </div>
+          <div class="source-body">
+            <div class="search-terms">No equestrian filter — use keywords: <strong>maneggio, scuderia, centro ippico</strong></div>
+            <div class="source-links">
+              <a class="source-link" href="https://www.immobiliare.it/vendita-case/?criterio=rilevanza&paroleChiave=maneggio" target="_blank"><span class="sl-icon">&#128269;</span> Search: "maneggio" <span class="sl-badge badge-portal">PORTAL</span></a>
+              <a class="source-link" href="https://www.immobiliare.it/vendita-case/?criterio=rilevanza&paroleChiave=scuderia" target="_blank"><span class="sl-icon">&#128269;</span> Search: "scuderia"</a>
+              <a class="source-link" href="https://www.immobiliare.it/vendita-case/?criterio=rilevanza&paroleChiave=centro%20ippico" target="_blank"><span class="sl-icon">&#128269;</span> Search: "centro ippico"</a>
+            </div>
+          </div>
+          <div class="source-footer"><span class="tier-badge tier-2">Tier 2</span><span>Italy's #1 portal</span></div>
+        </div>
+
+        <!-- Idealista -->
+        <div class="source-card">
+          <div class="source-header">
+            <div class="source-logo" style="background:rgba(39,174,96,0.2);color:var(--safe);">ID</div>
+            <div class="source-info"><h3>Idealista.it</h3><div class="source-type">Second-Largest Italian Portal</div></div>
+          </div>
+          <div class="source-body">
+            <div class="search-terms">Keyword search required. Has developer API (key required).</div>
+            <div class="source-links">
+              <a class="source-link" href="https://www.idealista.it/vendita-case/?q=maneggio" target="_blank"><span class="sl-icon">&#128269;</span> Search: "maneggio" <span class="sl-badge badge-portal">PORTAL</span></a>
+              <a class="source-link" href="https://www.idealista.it/vendita-case/?q=scuderia" target="_blank"><span class="sl-icon">&#128269;</span> Search: "scuderia"</a>
+            </div>
+          </div>
+          <div class="source-footer"><span class="tier-badge tier-2">Tier 2</span><span>Italy's #2 portal</span></div>
+        </div>
+
+        <!-- Gate-away -->
+        <div class="source-card">
+          <div class="source-header">
+            <div class="source-logo" style="background:rgba(52,152,219,0.2);color:#3498db;">GA</div>
+            <div class="source-info"><h3>Gate-away.com</h3><div class="source-type">Italy Property for International Buyers</div></div>
+          </div>
+          <div class="source-body">
+            <div class="search-terms">Farmhouse category may include equestrian. <strong>English-friendly.</strong></div>
+            <div class="source-links">
+              <a class="source-link" href="https://www.gate-away.com/farmhouses" target="_blank"><span class="sl-icon">&#127969;</span> Farmhouses — All Italy <span class="sl-badge badge-portal">PORTAL</span></a>
+              <a class="source-link" href="https://www.gate-away.com/farmhouses/tuscany" target="_blank"><span class="sl-icon">&#127806;</span> Farmhouses — Tuscany</a>
+            </div>
+          </div>
+          <div class="source-footer"><span class="tier-badge tier-2">Tier 2</span><span>English-friendly for expats</span></div>
+        </div>
+
+      </div>
+
+      <!-- TIER 3: NICHE -->
+      <div style="margin-bottom:8px;font-size:0.8em;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">&#128279; Tier 3 — Niche &amp; Community Sites</div>
+      <div class="sources-grid">
+        <div class="source-card">
+          <div class="source-header">
+            <div class="source-logo" style="background:rgba(255,255,255,0.08);color:var(--muted);">CC</div>
+            <div class="source-info"><h3>Class Country Homes</h3><div class="source-type">Italian Countryside Specialist</div></div>
+          </div>
+          <div class="source-body">
+            <div class="source-links">
+              <a class="source-link" href="https://www.classcountryhomes.it/Type-of-House/maneggi/" target="_blank"><span class="sl-icon">&#127943;</span> Maneggi (Riding Schools)</a>
+            </div>
+          </div>
+          <div class="source-footer"><span class="tier-badge tier-3">Tier 3</span><span>Countryside specialist</span></div>
+        </div>
+        <div class="source-card">
+          <div class="source-header">
+            <div class="source-logo" style="background:rgba(255,255,255,0.08);color:var(--muted);">PC</div>
+            <div class="source-info"><h3>Il Portale del Cavallo</h3><div class="source-type">Italian Horse Community Classifieds</div></div>
+          </div>
+          <div class="source-body">
+            <div class="source-links">
+              <a class="source-link" href="https://annunci.ilportaledelcavallo.it/" target="_blank"><span class="sl-icon">&#128014;</span> Horse Classifieds (Italian)</a>
+            </div>
+          </div>
+          <div class="source-footer"><span class="tier-badge tier-3">Tier 3</span><span>Community classifieds</span></div>
+        </div>
+      </div>
+
+      <!-- REGIONS -->
+      <div class="section-title" id="regions">&#127757; Italian Regions for Equestrian</div>
+      <div class="region-bar" id="regionBar">
+        <span class="region-tag active">All Italy</span>
+        <span class="region-tag">Tuscany</span>
+        <span class="region-tag">Umbria</span>
+        <span class="region-tag">Lazio (Rome)</span>
+        <span class="region-tag">Lombardy (Milan)</span>
+        <span class="region-tag">Piedmont</span>
+        <span class="region-tag">Veneto</span>
+        <span class="region-tag">Emilia-Romagna</span>
+        <span class="region-tag">Marche</span>
+        <span class="region-tag">Liguria</span>
+        <span class="region-tag">Sardinia</span>
+        <span class="region-tag">Sicily</span>
+        <span class="region-tag">Puglia</span>
+        <span class="region-tag">Campania</span>
+      </div>
+      <div class="notes-card">
+        <ul>
+          <li><strong>Tuscany &amp; Umbria</strong> — Most popular for equestrian. Rolling hills, mild climate, strong expat community. Highest prices.</li>
+          <li><strong>Lazio</strong> — Close to Rome. Good infrastructure, mix of prices. Strong polo community.</li>
+          <li><strong>Lombardy</strong> — Near Milan. Premium dressage/show jumping scene. Higher land costs.</li>
+          <li><strong>Piedmont</strong> — Beautiful countryside, lower prices than Tuscany. Growing equestrian scene.</li>
+          <li><strong>Marche</strong> — Hidden gem. Similar landscape to Tuscany at 40-50% lower prices.</li>
+          <li><strong>Puglia / Sardinia</strong> — Warmer climate, lower prices. Emerging equestrian tourism.</li>
+        </ul>
+      </div>
+
+      <!-- SEARCH TERMS -->
+      <div class="section-title" id="terms">&#127470;&#127481; Italian Search Terms Reference</div>
+      <div class="terms-grid">
+        <div class="term-card"><div class="term-it">Maneggio in vendita</div><div class="term-en">Riding school / indoor arena for sale</div><div class="term-priority priority-high">&#9679; HIGH PRIORITY — Use this first</div></div>
+        <div class="term-card"><div class="term-it">Scuderia in vendita</div><div class="term-en">Stable / stud farm for sale</div><div class="term-priority priority-high">&#9679; HIGH PRIORITY</div></div>
+        <div class="term-card"><div class="term-it">Centro ippico in vendita</div><div class="term-en">Equestrian center for sale</div><div class="term-priority priority-high">&#9679; HIGH PRIORITY</div></div>
+        <div class="term-card"><div class="term-it">Proprietà equestre</div><div class="term-en">Equestrian property</div><div class="term-priority priority-med">&#9679; MEDIUM — Common on English sites</div></div>
+        <div class="term-card"><div class="term-it">Azienda agricola con maneggio</div><div class="term-en">Farm with riding school</div><div class="term-priority priority-med">&#9679; MEDIUM — Combo listing</div></div>
+        <div class="term-card"><div class="term-it">Casale con terreno</div><div class="term-en">Farmhouse with land</div><div class="term-priority priority-low">&#9679; LOW — Broader, use as last option</div></div>
+      </div>
+
+      <!-- PRICE GUIDE -->
+      <div class="section-title" id="pricing">&#128176; Price Guide (Indicative)</div>
+      <div class="price-grid">
+        <div class="price-card"><div class="pc-range">&euro;300K — &euro;800K</div><div class="pc-type">Small Stable / Paddock</div><div class="pc-desc">3-6 stalls, small arena, 1-3 hectares</div></div>
+        <div class="price-card"><div class="pc-range">&euro;800K — &euro;2M</div><div class="pc-type">Medium Equestrian Facility</div><div class="pc-desc">10-20 stalls, indoor/outdoor arenas, 5-15 hectares</div></div>
+        <div class="price-card"><div class="pc-range">&euro;2M — &euro;5M</div><div class="pc-type">Large Equestrian Center</div><div class="pc-desc">20+ stalls, full facilities, villa, 15-50 hectares</div></div>
+        <div class="price-card"><div class="pc-range">&euro;5M+</div><div class="pc-type">Luxury Estate / Polo Club</div><div class="pc-desc">Premium villa, multiple arenas, 50+ hectares, Tuscany/Umbria</div></div>
+      </div>
+
+      <!-- BUYER NOTES -->
+      <div class="section-title" id="notes">&#128221; Buyer Notes &amp; Tips</div>
+      <div class="notes-card">
+        <ul>
+          <li><strong>Codice Fiscale</strong> — You'll need an Italian tax code before you can buy. Apply at the Italian consulate or Agenzia delle Entrate.</li>
+          <li><strong>Geometra</strong> — Hire a local surveyor (geometra) to verify property boundaries, building permits, and land classification.</li>
+          <li><strong>Destinazione d'uso</strong> — Check the property's designated use. Agricultural land has different rules than residential.</li>
+          <li><strong>Water rights</strong> — Verify water source permits for horses. Wells require authorization.</li>
+          <li><strong>IMU tax</strong> — Annual property tax varies by municipality. Agricultural land may have exemptions.</li>
+          <li><strong>Notaio costs</strong> — Budget 3-4% for notary fees + 9% registration tax (2% if primary residence).</li>
+          <li><strong>EU vs non-EU buyers</strong> — Canada has a reciprocity agreement with Italy, so Canadians can buy property.</li>
+          <li><strong>Building permits</strong> — Modifications to stables or arena construction require comune (municipal) approval.</li>
+        </ul>
+      </div>
+
+      <div class="footer">
+        Italy Equestrian Property Dashboard | Live listings auto-refresh every 30 minutes | Search sources checked regularly<br>
+        Built for personal use — data sourced from public real estate listings
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div>
+
+<script>
+// ===== LIVE CLOCK =====
+function updateClock(){
+  const now = new Date();
+  const dubai = new Date(now.toLocaleString('en-US',{timeZone:'Asia/Dubai'}));
+  document.getElementById('clock').textContent = dubai.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('dateLine').textContent = dubai.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+setInterval(updateClock,1000);
+updateClock();
+
+// ===== LIVE LISTINGS FEED =====
+const feedQueries = [
+  'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://news.google.com/rss/search?q=equestrian+property+for+sale+Italy&hl=en-US&gl=US&ceid=US:en'),
+  'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://news.google.com/rss/search?q=maneggio+vendita+Italia+OR+scuderia+vendita+Italia&hl=it&gl=IT&ceid=IT:it'),
+  'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://news.google.com/rss/search?q=horse+property+Italy+OR+stable+sale+Italy+OR+equestrian+estate+Tuscany&hl=en-US&gl=US&ceid=US:en'),
+];
+
+const propertyKeywords = /equestrian|horse|stable|maneggio|scuderia|ippic|cavall|stud farm|paddock|arena|riding|polo|farm.*sale.*italy|property.*italy|villa.*land|rural.*estate|tuscan|umbri|country.*estate/i;
+
+async function fetchListings() {
+  const feedList = document.getElementById('feedList');
+  const feedLoader = document.getElementById('feedLoader');
+  const feedStatus = document.getElementById('feedStatus');
+  const allItems = [];
+  const seen = new Set();
+
+  for (const url of feedQueries) {
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.status === 'ok' && data.items) {
+        data.items.forEach(item => {
+          const title = item.title.replace(/ - [^-]+$/, '').trim();
+          const key = title.toLowerCase().substring(0, 60);
+          if (!seen.has(key)) {
+            seen.add(key);
+            allItems.push({
+              title: title,
+              link: item.link,
+              date: item.pubDate,
+              source: (item.title.match(/ - ([^-]+)$/) || ['','News'])[1].trim(),
+              snippet: (item.description || '').replace(/<[^>]*>/g, '').substring(0, 150)
+            });
+          }
+        });
+      }
+    } catch(e) {
+      console.warn('Feed error:', e);
+    }
+  }
+
+  // Sort by date (newest first)
+  allItems.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  feedLoader.style.display = 'none';
+  const now = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Dubai'});
+
+  if (allItems.length === 0) {
+    feedList.innerHTML = '<div class="feed-empty">No live listings found right now. Check the direct source links below for the latest properties.</div>';
+    feedStatus.innerHTML = '&#9679; No live results — check sources directly | Updated ' + now;
+    document.getElementById('totalListings').textContent = '0';
+  } else {
+    feedList.innerHTML = allItems.map((item, i) => {
+      const initials = item.source.substring(0,2).toUpperCase();
+      const dateStr = item.date ? new Date(item.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'}) : '';
+      return '<div class="feed-item">' +
+        '<div class="fi-source">' + initials + '</div>' +
+        '<div class="fi-content">' +
+          '<div class="fi-title"><a href="' + item.link + '" target="_blank">' + item.title + '</a></div>' +
+          '<div class="fi-meta"><span>' + item.source + '</span><span>' + dateStr + '</span></div>' +
+          (item.snippet ? '<div class="fi-snippet">' + item.snippet + '</div>' : '') +
+        '</div></div>';
+    }).join('');
+    feedStatus.innerHTML = '&#9679; ' + allItems.length + ' listings found | Updated ' + now;
+    feedStatus.style.color = 'var(--safe)';
+    document.getElementById('totalListings').textContent = allItems.length;
+  }
+  document.getElementById('lastUpdated').textContent = now;
+}
+
+fetchListings();
+// Refresh every 10 minutes
+setInterval(fetchListings, 10 * 60 * 1000);
+
+// ===== SMOOTH NAV =====
+document.querySelectorAll('.nav-link[href^="#"]').forEach(link => {
+  link.addEventListener('click', e => {
+    e.preventDefault();
+    const target = document.querySelector(link.getAttribute('href'));
+    if (target) target.scrollIntoView({behavior:'smooth',block:'start'});
+    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+    link.classList.add('active');
+  });
+});
+
+// Region tag toggle (visual only)
+document.querySelectorAll('.region-tag').forEach(tag => {
+  tag.addEventListener('click', () => {
+    document.querySelectorAll('.region-tag').forEach(t => t.classList.remove('active'));
+    tag.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
